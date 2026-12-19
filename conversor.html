@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assembrain Engine — Code Converter</title>
+  <style>
+    :root {
+      --bg: #16161e; --panel: #1f2335; --editor-bg: #13141c;
+      --text: #c0caf5; --accent: #bb9af7; --yellow: #e0af68;
+      --green: #9ece6a; --blue: #7aa2f7; --orange: #ff9e64;
+      --red: #f7768e; --comment: #565f89; --border: #3b4261;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background-color: var(--bg); color: var(--text);
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      margin: 0; padding: 20px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    header {
+      width: 100%; max-width: 1200px;
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 20px; flex-wrap: wrap; gap: 15px;
+    }
+    .title-area h1 { color: var(--accent); margin: 0 0 4px 0; font-size: 1.6rem; }
+    .title-area p { margin: 0; color: var(--blue); font-size: 0.95rem; }
+    .lang-switch {
+      display: flex; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+    }
+    .lang-btn {
+      background: transparent; color: var(--text); border: none;
+      padding: 8px 14px; font-weight: bold; cursor: pointer; transition: 0.2s;
+    }
+    .lang-btn.active { background: var(--accent); color: #15161e; }
+    .container {
+      display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px;
+      width: 100%; max-width: 1200px;
+    }
+    @media (max-width: 850px) { .container { grid-template-columns: 1fr; } }
+    .box {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 15px; display: flex; flex-direction: column;
+    }
+    label { font-weight: bold; margin-bottom: 8px; color: var(--yellow); }
+    .editor-wrapper {
+      position: relative; display: flex; height: 400px;
+      background: var(--editor-bg); border: 1px solid var(--border);
+      border-radius: 6px; overflow: hidden;
+    }
+    .editor-wrapper:focus-within { border-color: var(--accent); }
+    .line-numbers {
+      width: 42px; background: #0f1017; color: var(--comment);
+      padding: 12px 6px; text-align: right;
+      font-family: 'Consolas', 'Courier New', monospace; font-size: 14px;
+      line-height: 1.5; user-select: none; overflow: hidden;
+      border-right: 1px solid #24283b; white-space: pre;
+    }
+    .code-area-container { position: relative; flex: 1; height: 100%; overflow: hidden; }
+    #highlighting, #entrada {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      margin: 0; padding: 12px; border: none;
+      font-family: 'Consolas', 'Courier New', monospace; font-size: 14px;
+      line-height: 1.5; letter-spacing: normal; white-space: pre; overflow: auto;
+    }
+    #highlighting { z-index: 1; pointer-events: none; color: var(--text); }
+    #entrada {
+      z-index: 2; background: transparent; color: transparent;
+      caret-color: #ffffff; resize: none; outline: none;
+    }
+    .tok-mem { color: var(--blue); font-weight: bold; }
+    .tok-flow { color: var(--accent); font-weight: bold; }
+    .tok-gfx { color: var(--green); font-weight: bold; }
+    .tok-var { color: var(--orange); font-weight: bold; }
+    .tok-num { color: var(--red); }
+    .tok-op { color: #89ddff; font-weight: bold; }
+    .tok-comment { color: var(--comment); font-style: italic; }
+    textarea#saida {
+      width: 100%; height: 400px; background: var(--editor-bg);
+      color: #a9b1d6; border: 1px solid var(--border); border-radius: 6px;
+      padding: 12px; font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 14px; line-height: 1.5; resize: none; outline: none;
+    }
+    .actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    button.btn {
+      background: var(--accent); color: #15161e; border: none;
+      padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;
+    }
+    button.btn.secondary { background: var(--green); }
+    button.btn.outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .status { margin-top: 10px; font-size: 0.9rem; color: var(--green); min-height: 20px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-area">
+      <h1 id="ui-title">Assembrain Engine — Conversor de Código</h1>
+      <p id="ui-subtitle">Escreva seu código com destaque de sintaxe e converta para o Scratch (Q + A + X)</p>
+    </div>
+    <div class="lang-switch">
+      <button class="lang-btn active" id="btn-pt" onclick="setLang('pt')">PT-BR</button>
+      <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
+    </div>
+  </header>
+  <div class="container">
+    <div class="box">
+      <label for="entrada" id="ui-label-in">1. Código Assembrain (.asb)</label>
+      <div class="editor-wrapper">
+        <div class="line-numbers" id="line-numbers">1</div>
+        <div class="code-area-container">
+          <pre id="highlighting" aria-hidden="true"><code id="highlighting-content"></code></pre>
+          <textarea id="entrada" spellcheck="false"></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn outline" id="ui-btn-open" onclick="document.getElementById('arquivo').click()">Abrir arquivo (.asb / .txt)</button>
+        <input type="file" id="arquivo" style="display:none" accept=".txt,.asb,.asm" onchange="carregarArquivo(event)">
+        <button class="btn outline" id="ui-btn-example" onclick="inserirExemplo()">Carregar Exemplo</button>
+        <button class="btn outline" id="ui-btn-clear" onclick="limpar()">Limpar</button>
+      </div>
+    </div>
+    <div class="box">
+      <label for="saida" id="ui-label-out">2. Código Pronto para Assembrain Engine</label>
+      <textarea id="saida" readonly></textarea>
+      <div class="actions">
+        <button class="btn" id="ui-btn-copy" onclick="copiarCodigo()">Copiar Código</button>
+        <button class="btn secondary" id="ui-btn-download" onclick="baixarTxt()">Baixar .TXT</button>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+  <script>
+    const i18n = {
+      pt: {
+        title: "Assembrain Engine — Conversor de Código",
+        subtitle: "Escreva seu código com destaque de sintaxe e converta para o Scratch (Q + A + X)",
+        labelIn: "1. Código Assembrain (.asb)",
+        labelOut: "2. Código Pronto para Assembrain Engine",
+        placeholderIn: "Digite seu código Assembrain aqui...",
+        placeholderOut: "O código convertido aparecerá aqui...",
+        btnOpen: "Abrir arquivo (.asb / .txt)",
+        btnExample: "Carregar Exemplo",
+        btnClear: "Limpar",
+        btnCopy: "Copiar Código",
+        btnDownload: "Baixar .TXT",
+        msgCopied: "Copiado! Na Assembrain Engine, aperte Q + A + X e cole (Ctrl + V).",
+        msgDownloaded: "Arquivo assembrain_scratch.txt baixado!",
+        msgLoaded: "Arquivo carregado e convertido!",
+        exampleCode: [
+          "END Exemplo simples de movimento",
+          "BGC 0 END Fundo preto",
+          "SET 0 $1 END Posicao X",
+          "CALL mover END",
+          "CLS END",
+          "DRAW square $1 0 9 END",
+          "JMP 4 END",
+          "FUNC mover END",
+          "IFJ a 11 END",
+          "SUB $1 0.2 $1 END",
+          "IFJ d 13 END",
+          "ADD $1 0.2 $1 END",
+          "RETURN END"
+        ].join("\n")
+      },
+      en: {
+        title: "Assembrain Engine — Code Converter",
+        subtitle: "Write your code with syntax highlighting and convert it for Scratch (Q + A + X)",
+        labelIn: "1. Assembrain Code (.asb)",
+        labelOut: "2. Ready for Assembrain Engine",
+        placeholderIn: "Type your Assembrain code here...",
+        placeholderOut: "Converted code will appear here...",
+        btnOpen: "Open file (.asb / .txt)",
+        btnExample: "Load Example",
+        btnClear: "Clear",
+        btnCopy: "Copy Code",
+        btnDownload: "Download .TXT",
+        msgCopied: "Copied! In Assembrain Engine, press Q + A + X and paste (Ctrl + V).",
+        msgDownloaded: "File assembrain_scratch.txt downloaded!",
+        msgLoaded: "File loaded and converted!",
+        exampleCode: [
+          "END Simple movement example",
+          "BGC 0 END Black background",
+          "SET 0 $1 END X Position",
+          "CALL move END",
+          "CLS END",
+          "DRAW square $1 0 9 END",
+          "JMP 4 END",
+          "FUNC move END",
+          "IFJ a 11 END",
+          "SUB $1 0.2 $1 END",
+          "IFJ d 13 END",
+          "ADD $1 0.2 $1 END",
+          "RETURN END"
+        ].join("\n")
+      }
+    };
+
+    const MEM_CMDS = new Set(["SET","MOV","CONN","ADD","SUB","MULT","DIV","MOD","RNG","ROUND","FLOOR","CEIL","ABS","SQRT","SIN","COS","ATAN","AND","OR","NOT"]);
+    const FLOW_CMDS = new Set(["JMP","CTJ","CFJ","FUNC","CALL","RETURN","WAIT"]);
+    const GFX_CMDS = new Set(["ITJ","IFJ","CLS","BGC","DRAW","PRINT","DCONF","NOTE"]);
+    const OPS = new Set(["==","!=",">=","<=",">","<"]);
+
+    let currentLang = 'pt';
+    const entrada = document.getElementById('entrada');
+    const saida = document.getElementById('saida');
+    const status = document.getElementById('status');
+    const highlighting = document.getElementById('highlighting');
+    const highlightingContent = document.getElementById('highlighting-content');
+    const lineNumbers = document.getElementById('line-numbers');
+    function setLang(lang) {
+      currentLang = lang;
+      const t = i18n[lang];
+      document.getElementById('btn-pt').classList.toggle('active', lang === 'pt');
+      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+      document.getElementById('ui-title').textContent = t.title;
+      document.getElementById('ui-subtitle').textContent = t.subtitle;
+      document.getElementById('ui-label-in').textContent = t.labelIn;
+      document.getElementById('ui-label-out').textContent = t.labelOut;
+      entrada.placeholder = t.placeholderIn;
+      saida.placeholder = t.placeholderOut;
+      document.getElementById('ui-btn-open').textContent = t.btnOpen;
+      document.getElementById('ui-btn-example').textContent = t.btnExample;
+      document.getElementById('ui-btn-clear').textContent = t.btnClear;
+      document.getElementById('ui-btn-copy').textContent = t.btnCopy;
+      document.getElementById('ui-btn-download').textContent = t.btnDownload;
+    }
+
+    function appendSpan(parent, text, className) {
+      if (!className) {
+        parent.appendChild(document.createTextNode(text));
+        return;
+      }
+      const span = document.createElement('span');
+      span.className = className;
+      span.textContent = text;
+      parent.appendChild(span);
+    }
+
+    function renderHighlight(text) {
+      highlightingContent.textContent = '';
+      const lines = text.split('\n');
+
+      lines.forEach((line, lineIdx) => {
+        const endMatch = line.match(/\bEND\b/);
+        let codePart = line;
+        let commentPart = '';
+
+        if (endMatch) {
+          codePart = line.slice(0, endMatch.index);
+          commentPart = line.slice(endMatch.index);
+        }
+
+        const tokens = codePart.split(/(\s+)/);
+        tokens.forEach(tok => {
+          if (!tok) return;
+          if (/^\s+$/.test(tok)) {
+            appendSpan(highlightingContent, tok, null);
+          } else if (MEM_CMDS.has(tok)) {
+            appendSpan(highlightingContent, tok, 'tok-mem');
+          } else if (FLOW_CMDS.has(tok)) {
+            appendSpan(highlightingContent, tok, 'tok-flow');
+          } else if (GFX_CMDS.has(tok)) {
+            appendSpan(highlightingContent, tok, 'tok-gfx');
+          } else if (/^\$(V|>|<|[0-9]+)$/.test(tok)) {
+            appendSpan(highlightingContent, tok, 'tok-var');
+          } else if (OPS.has(tok)) {
+            appendSpan(highlightingContent, tok, 'tok-op');
+          } else if (/^-?[0-9]+(\.[0-9]+)?$/.test(tok)) {
+            appendSpan(highlightingContent, tok, 'tok-num');
+          } else {
+            appendSpan(highlightingContent, tok, null);
+          }
+        });
+
+        if (commentPart) {
+          appendSpan(highlightingContent, commentPart, 'tok-comment');
+        }
+        if (lineIdx < lines.length - 1) {
+          highlightingContent.appendChild(document.createTextNode('\n'));
+        }
+      });
+    }
+
+    function updateEditor() {
+      let text = entrada.value;
+      if (text.endsWith('\n')) text += ' ';
+      renderHighlight(text);
+
+      const totalLines = entrada.value.split('\n').length;
+      lineNumbers.textContent = Array.from({ length: totalLines }, (_, i) => i + 1).join('\n');
+
+      converter();
+    }
+
+    function syncScroll() {
+      highlighting.scrollTop = entrada.scrollTop;
+      highlighting.scrollLeft = entrada.scrollLeft;
+      lineNumbers.scrollTop = entrada.scrollTop;
+    }
+
+    function converter() {
+      const texto = entrada.value;
+      if (!texto.trim()) {
+        saida.value = '';
+        return;
+      }
+      const linhas = texto
+        .split(/\r?\n/)
+        .map(linha => linha.trim())
+        .filter(linha => linha.length > 0)
+        .map(linha => linha.replace(/["¬]/g, ''));
+
+      saida.value = linhas.join('"') + '"¬';
+    }
+
+    entrada.addEventListener('input', updateEditor);
+    entrada.addEventListener('scroll', syncScroll);
+
+    function copiarCodigo() {
+      converter();
+      if (!saida.value) return;
+      navigator.clipboard.writeText(saida.value).then(() => {
+        status.textContent = i18n[currentLang].msgCopied;
+        setTimeout(() => status.textContent = '', 4000);
+      });
+    }
+
+    function baixarTxt() {
+      converter();
+      if (!saida.value) return;
+      const blob = new Blob([saida.value], { type: 'text/plain;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'assembrain_scratch.txt';
+      link.click();
+      status.textContent = i18n[currentLang].msgDownloaded;
+      setTimeout(() => status.textContent = '', 4000);
+    }
+
+    function carregarArquivo(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        entrada.value = e.target.result;
+        updateEditor();
+        status.textContent = i18n[currentLang].msgLoaded;
+        setTimeout(() => status.textContent = '', 3000);
+      };
+      reader.readAsText(file);
+    }
+
+    function inserirExemplo() {
+      entrada.value = i18n[currentLang].exampleCode;
+      updateEditor();
+    }
+
+    function limpar() {
+      entrada.value = '';
+      updateEditor();
+      status.textContent = '';
+    }
+
+    if (!navigator.language.toLowerCase().startsWith('pt')) {
+      setLang('en');
+    }
+    inserirExemplo();
+  </script>
+</body>
+</html>
