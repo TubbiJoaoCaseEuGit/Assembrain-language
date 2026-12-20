@@ -1,3 +1,6 @@
+<img width="954" height="504" alt="Assembrain Logo" src="https://github.com/user-attachments/assets/71d4d12b-40c1-4207-95c9-8e011c27a11f" />
+
+
 # Assembrain & Assembrain Engine
 
 A hybrid **Assembly + Brainfuck** esoteric programming language and **Fantasy Computer** built entirely inside Scratch.
