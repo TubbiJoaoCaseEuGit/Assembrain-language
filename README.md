@@ -68,7 +68,7 @@ RETURN END
 
 **Copy-paste string for `Q + A + X`:**
 ```text
-END Simple movement example"BGC 0 END Black background"SET 0 \$1 END Set X position to 0"CALL move END Call move function"CLS END"DRAW square \$1 0 9 END"JMP 4 END Loop back to line 4"FUNC move END"IFJ a 11 END"SUB \$1 0.2 \$1 END"IFJ d 13 END"ADD \$1 0.2 \$1 END"RETURN END"¬
+END Simple movement example"BGC 0 END Black background"SET 0 $1 END Set X position to 0"CALL move END Call move function"CLS END"DRAW square $1 0 9 END"JMP 4 END Loop back to line 4"FUNC move END"IFJ a 11 END"SUB $1 0.2 $1 END"IFJ d 13 END"ADD $1 0.2 $1 END"RETURN END"¬
 ```
 
 ---
