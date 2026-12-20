@@ -24,7 +24,7 @@
             <Keywords name="Folders in comment, open"></Keywords>
             <Keywords name="Folders in comment, middle"></Keywords>
             <Keywords name="Folders in comment, close"></Keywords>
-            <Keywords name="Keywords1">SET MOV CONN ADD SUB MULT DIV MOD RNG ROUND FLOOR CEIL ABS SQRT SIN COS ATAN AND OR NOT</Keywords>
+            <Keywords name="Keywords1">SET MOV CONN ADD SUB MULT DIV MOD POW RNG ROUND FLOOR CEIL ABS SQRT SIN COS ATAN AND OR NOT</Keywords>
             <Keywords name="Keywords2">JMP CTJ CFJ FUNC CALL RETURN WAIT</Keywords>
             <Keywords name="Keywords3">ITJ IFJ CLS BGC DRAW PRINT DCONF NOTE</Keywords>
             <Keywords name="Keywords4">$</Keywords>
