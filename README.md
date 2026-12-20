@@ -1,6 +1,6 @@
 # Assembrain-language
 A programming language by me
 
-O Assembrain (e sua plataforma de execução, a Assembrain Engine) nasceu como um desafio pessoal de aprendizagem: entender na prática como funciona a criação de uma linguagem de programação, um interpretador (parser/decodificador). O que começou como uma esolang (linguagem esotérica) no Scratch acabou evoluindo para um Fantasy Computer (Game Engine com limitações) completo, com editor de código visual, sistema de salvamento, pilha de funções, gráficos e som.
+Assembrain (and its runtime platform, the Assembrain Engine) started as a personal learning challenge: understanding in practice how creating a programming language and an interpreter (parser/decoder) works under the hood. What began as an esolang (esoteric language) in Scratch evolved into a complete Fantasy Computer (a game engine with intentional limitations), featuring a visual code editor, save/load system, function call stack, graphics, and sound.
 
 Assembrain Engine: https://scratch.mit.edu/projects/1444020098/
